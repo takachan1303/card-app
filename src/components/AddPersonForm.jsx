@@ -3,17 +3,29 @@ import { Button } from './ui/button'
 import { Input } from './ui/input'
 import { Upload, X, Twitter, Linkedin, Github } from 'lucide-react'
 
-export function AddPersonForm({ onAdd, onCancel }) {
-    const [formData, setFormData] = useState({
-        name: '',
-        role: '',
-        background: '',
-        socials: ['', '', ''], // 3つのURL入力欄用
-        skills: []
+export function AddPersonForm({ onAdd, onCancel, initialData }) {
+    const [formData, setFormData] = useState(() => {
+        if (initialData) {
+            return {
+                ...initialData,
+                participatingProjects: initialData.participatingProjects || [],
+                socials: initialData.socials || ['', '', '']
+            }
+        }
+        return {
+            name: '',
+            organization: '',
+            position: '',
+            participatingProjects: [],
+            background: '',
+            socials: ['', '', ''],
+            skills: []
+        }
     })
-    const [imagePreview, setImagePreview] = useState(null)
-    const [backImages, setBackImages] = useState([])
+    const [imagePreview, setImagePreview] = useState(initialData?.image || null)
+    const [backImages, setBackImages] = useState(initialData?.backImages || [])
     const [skillInput, setSkillInput] = useState('')
+    const [projectInput, setProjectInput] = useState('')
     const fileInputRef = useRef(null)
     const backFileInputRef = useRef(null)
 
@@ -37,11 +49,20 @@ export function AddPersonForm({ onAdd, onCancel }) {
     const handleAddSkill = (e) => {
         e.preventDefault()
         if (!skillInput.trim()) return
-        if (formData.skills.includes(skillInput.trim())) return
+
+        // カンマ区切りの文字列を配列に変換し、空白を除去してフィルタリング
+        const newSkills = skillInput.split(',')
+            .map(s => s.trim())
+            .filter(s => s && !formData.skills.includes(s));
+
+        if (newSkills.length === 0) {
+            setSkillInput('')
+            return;
+        }
 
         setFormData(prev => ({
             ...prev,
-            skills: [...prev.skills, skillInput.trim()]
+            skills: [...prev.skills, ...newSkills]
         }))
         setSkillInput('')
     }
@@ -50,6 +71,34 @@ export function AddPersonForm({ onAdd, onCancel }) {
         setFormData(prev => ({
             ...prev,
             skills: prev.skills.filter(skill => skill !== skillToRemove)
+        }))
+    }
+
+    const handleAddProject = (e) => {
+        e.preventDefault()
+        if (!projectInput.trim()) return
+
+        // カンマ区切りの文字列を配列に変換し、空白を除去してフィルタリング
+        const newProjects = projectInput.split(',')
+            .map(p => p.trim())
+            .filter(p => p && !formData.participatingProjects.includes(p));
+
+        if (newProjects.length === 0) {
+            setProjectInput('')
+            return;
+        }
+
+        setFormData(prev => ({
+            ...prev,
+            participatingProjects: [...prev.participatingProjects, ...newProjects]
+        }))
+        setProjectInput('')
+    }
+
+    const handleRemoveProject = (projectToRemove) => {
+        setFormData(prev => ({
+            ...prev,
+            participatingProjects: prev.participatingProjects.filter(p => p !== projectToRemove)
         }))
     }
 
@@ -93,15 +142,23 @@ export function AddPersonForm({ onAdd, onCancel }) {
 
     const handleSubmit = (e) => {
         e.preventDefault()
-        if (!formData.name || !formData.role) return
+        if (!formData.name || (!formData.organization && !formData.position)) return
 
-        onAdd({
+        const baseData = {
             ...formData,
             image: imagePreview,
             backImages: backImages,
-            id: crypto.randomUUID(),
-            createdAt: new Date().toISOString()
-        })
+        }
+
+        if (initialData) {
+            onAdd(baseData);
+        } else {
+            onAdd({
+                ...baseData,
+                id: crypto.randomUUID(),
+                createdAt: new Date().toISOString()
+            })
+        }
     }
 
     return (
@@ -152,15 +209,60 @@ export function AddPersonForm({ onAdd, onCancel }) {
                         />
                     </div>
                     <div className="space-y-2">
-                        <label className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">役職/ロール *</label>
+                        <label className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">所属団体</label>
                         <Input
-                            name="role"
-                            placeholder="プロダクトマネージャー"
-                            required
-                            value={formData.role}
+                            name="organization"
+                            placeholder="株式会社○○ / ○○プロジェクト"
+                            value={formData.organization}
                             onChange={handleChange}
                         />
                     </div>
+                    <div className="space-y-2">
+                        <label className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">役職/肩書き *</label>
+                        <Input
+                            name="position"
+                            placeholder="代表取締役 / マネージャー"
+                            required
+                            value={formData.position}
+                            onChange={handleChange}
+                        />
+                    </div>
+                </div>
+
+                <div className="space-y-2">
+                    <label className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">参加プロジェクト (Enterで追加・カンマ区切り可)</label>
+                    <div className="flex gap-2">
+                        <Input
+                            value={projectInput}
+                            onChange={(e) => setProjectInput(e.target.value)}
+                            onKeyDown={(e) => {
+                                if (e.key === 'Enter') {
+                                    e.preventDefault()
+                                    handleAddProject(e)
+                                }
+                            }}
+                            placeholder="例: ヨリマチエール, 吉田家の四季"
+                        />
+                        <Button type="button" onClick={handleAddProject} variant="secondary">
+                            追加
+                        </Button>
+                    </div>
+                    {formData.participatingProjects.length > 0 && (
+                        <div className="flex flex-wrap gap-2 mt-2">
+                            {formData.participatingProjects.map((project, index) => (
+                                <span key={index} className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-primary/10 text-primary">
+                                    {project}
+                                    <button
+                                        type="button"
+                                        onClick={() => handleRemoveProject(project)}
+                                        className="hover:bg-primary/20 rounded-full p-0.5 transition-colors"
+                                    >
+                                        <X size={12} />
+                                    </button>
+                                </span>
+                            ))}
+                        </div>
+                    )}
                 </div>
 
                 <div className="space-y-2">
@@ -175,7 +277,7 @@ export function AddPersonForm({ onAdd, onCancel }) {
                 </div>
 
                 <div className="space-y-2">
-                    <label className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">スキル (Enterで追加)</label>
+                    <label className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">スキル (Enterで追加・カンマ区切り可)</label>
                     <div className="flex gap-2">
                         <Input
                             value={skillInput}
@@ -267,7 +369,7 @@ export function AddPersonForm({ onAdd, onCancel }) {
                     キャンセル
                 </Button>
                 <Button type="submit">
-                    追加する
+                    {initialData ? "変更を保存" : "追加する"}
                 </Button>
             </div>
         </form>

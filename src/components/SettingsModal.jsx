@@ -1,10 +1,12 @@
 import React from 'react'
-import { X, Moon, Sun, Monitor, Move } from 'lucide-react'
+import { X, Moon, Sun, Monitor, Move, LogIn, LogOut, User } from 'lucide-react'
 import { Button } from './ui/button'
 import { useTheme } from './theme-provider'
+import { useAuth } from '../contexts/AuthContext'
 
 export function SettingsModal({ isOpen, onClose, isEditMode, setIsEditMode }) {
     const { theme, setTheme } = useTheme()
+    const { currentUser, loginWithGoogle, logout } = useAuth()
 
     if (!isOpen) return null
 
@@ -65,9 +67,41 @@ export function SettingsModal({ isOpen, onClose, isEditMode, setIsEditMode }) {
                             <Button
                                 variant={isEditMode ? "default" : "secondary"}
                                 onClick={() => setIsEditMode(!isEditMode)}
+                                disabled={!currentUser}
                             >
                                 {isEditMode ? "オン" : "オフ"}
                             </Button>
+                        </div>
+                    </div>
+
+                    {/* Account Settings */}
+                    <div className="space-y-3">
+                        <h4 className="text-sm font-medium text-muted-foreground uppercase tracking-wider">アカウント</h4>
+                        <div className="flex items-center justify-between p-3 border border-border rounded-lg bg-secondary/20">
+                            <div className="flex items-center gap-3">
+                                <div className="p-2 bg-primary/10 text-primary rounded-md">
+                                    <User className="h-5 w-5" />
+                                </div>
+                                <div>
+                                    <div className="font-medium">
+                                        {currentUser ? currentUser.displayName || 'ログイン済み' : '未ログイン'}
+                                    </div>
+                                    <div className="text-xs text-muted-foreground">
+                                        {currentUser ? currentUser.email : '編集権限を持つにはログイン'}
+                                    </div>
+                                </div>
+                            </div>
+                            {currentUser ? (
+                                <Button variant="secondary" onClick={logout}>
+                                    <LogOut className="h-4 w-4 mr-2" />
+                                    ログアウト
+                                </Button>
+                            ) : (
+                                <Button onClick={loginWithGoogle}>
+                                    <LogIn className="h-4 w-4 mr-2" />
+                                    ログイン
+                                </Button>
+                            )}
                         </div>
                     </div>
                 </div>

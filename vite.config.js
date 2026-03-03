@@ -5,5 +5,5 @@ import tailwindcss from '@tailwindcss/vite'
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react(), tailwindcss()],
-  base: './', // GitHub Pages等でサブディレクトリにデプロイされる場合への対応
+  base: '/card-app/',
 })
